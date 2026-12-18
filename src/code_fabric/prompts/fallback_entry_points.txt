@@ -1,0 +1,2 @@
+The following entry points were found in the repository knowledge graph: {names}.
+These are the symbols that appear to start the application or initiate its primary workflows.

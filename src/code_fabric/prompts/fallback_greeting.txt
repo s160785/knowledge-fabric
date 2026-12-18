@@ -1,0 +1,3 @@
+Hello! I am your Code Knowledge Agent for this software project.
+I can explain how the application works, what features exist, and how information flows through the system in simple, everyday language without technical jargon.
+How can I help you today?

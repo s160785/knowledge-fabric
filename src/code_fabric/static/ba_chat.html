@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code Knowledge Agent · Code Knowledge Graph</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <style>
+    :root{color-scheme:light;--ink:#202b28;--muted:#64716b;--paper:#f1f4ef;--panel:#fff;--line:#d8e0d8;--green:#176a51;--green-dark:#10513e;--green-soft:#e5f0e8;--orange:#b85d2b;--shadow:0 18px 50px #18352812}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{height:62px;padding:0 26px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:11px;font-weight:700;text-decoration:none;color:var(--ink)}.glyph{width:30px;height:30px;border-radius:7px;background:var(--green);color:#fff;display:grid;place-items:center;font:700 12px ui-monospace,monospace}.nav-actions{display:flex;align-items:center;gap:12px}
+    main{max-width:1180px;margin:0 auto;padding:24px 22px 40px}
+    .layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;box-shadow:var(--shadow)}
+    .panel-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+    .panel-head h2{margin:0;font-size:13px;font-weight:700}
+    .panel-head small{color:var(--muted);font-size:11px}
+    .btn{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);font-size:12px;font-weight:650;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+    .btn:hover{background:#f7f9f7}
+    .btn-primary{background:var(--green);color:#fff;border-color:var(--green)}
+    .btn-primary:hover{background:var(--green-dark)}
+    .session-list{list-style:none;margin:0;padding:8px;max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+    .session-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:5px;cursor:pointer;border:1px solid transparent;font-size:12px}
+    .session-item:hover{background:#f4f7f3}
+    .session-item.active{background:var(--green-soft);border-color:var(--green);color:var(--green-dark);font-weight:650}
+    .session-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+    .session-del{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 5px;border-radius:4px;line-height:1}
+    .session-del:hover{background:#fdecea;color:#b42318}
+    .session-item.pending{border-color:#d97706;background:#fffbf0}
+    .session-item.pending .session-title{color:#92400e}
+    .pending-badge{width:8px;height:8px;border-radius:50%;background:#d97706;flex-shrink:0;animation:pulse 1.2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+    /* Step tracker + usage + downloads */
+    .step-tracker{margin-bottom:4px;display:flex;flex-direction:column;gap:4px}
+    .step-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+    .step-icon{width:14px;height:14px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0}
+    .step-icon.done{background:var(--green);color:#fff}
+    .step-icon.active{border:1.5px solid var(--green);background:var(--green-soft)}
+    .step-icon.pending{border:1px solid var(--line);background:#fff}
+    .step-text{flex:1}
+    .step-text.active{color:var(--ink);font-weight:600}
+    .step-text.done{text-decoration:line-through;color:var(--muted)}
+    .usage-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid var(--line);border-radius:4px;background:#f4f7f3;font-size:10px;color:var(--muted);margin-top:4px}
+    .usage-badge .token-count{font-weight:700;color:var(--ink)}
+    .usage-badge .model-name{font-family:ui-monospace,monospace;font-size:9px}
+    .doc-download{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+    .doc-download a{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border:1px solid var(--green);border-radius:4px;background:var(--green-soft);color:var(--green-dark);font-size:11px;font-weight:600;text-decoration:none;cursor:pointer}
+    .doc-download a:hover{background:var(--green);color:#fff}
+    .conn-body{padding:14px 16px;border-top:1px solid var(--line)}
+    .conn-body summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--ink);user-select:none}
+    .field{margin-top:10px}
+    .field label{display:block;margin-bottom:4px;font-size:11px;font-weight:650;color:var(--muted)}
+    .field input{width:100%;height:34px;padding:0 10px;border:1px solid #cbd6ce;border-radius:4px;font:12px ui-sans-serif,system-ui,sans-serif;outline:none}
+    .field input:focus{border-color:var(--green);box-shadow:0 0 0 3px #176a5115}
+    .chat-panel{display:flex;flex-direction:column;height:calc(100vh - 140px);min-height:520px}
+    .chat-messages{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+    .chat-message{display:flex;flex-direction:column;gap:4px;max-width:85%}
+    .chat-message.user{align-self:flex-end}
+    .chat-message.assistant{align-self:flex-start}
+    .chat-bubble{padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+    .chat-message.user .chat-bubble{background:var(--green);color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}
+    .chat-message.assistant .chat-bubble{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+    .chat-bubble p{margin:0 0 8px}
+    .chat-bubble p:last-child{margin-bottom:0}
+    .chat-bubble ul,.chat-bubble ol{margin:4px 0 8px 18px;padding:0}
+    .chat-bubble li{margin-bottom:4px}
+    .chat-bubble h1,.chat-bubble h2,.chat-bubble h3,.chat-bubble h4{margin:10px 0 6px;font-size:14px;line-height:1.3}
+    .chat-bubble h1:first-child,.chat-bubble h2:first-child,.chat-bubble h3:first-child{margin-top:0}
+    .chat-bubble code{padding:1px 5px;background:#f1f4ef;border:1px solid #e2e8e2;border-radius:4px;font:12px ui-monospace,monospace}
+    .chat-bubble pre{margin:8px 0;padding:10px;background:#1e2623;color:#eef3ef;border-radius:6px;overflow-x:auto}
+    .chat-bubble pre code{padding:0;background:transparent;border:0;color:inherit}
+    .chat-meta{font-size:11px;color:var(--muted)}
+    .chat-message.user .chat-meta{text-align:right}
+    .chat-suggestions{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 10px;align-items:center}
+    .suggestion-chip{padding:6px 12px;border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--ink);font-size:12px;cursor:pointer}
+    .suggestion-chip:hover{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+    .chip-divider{width:1px;height:20px;background:var(--line);flex-shrink:0;margin:0 2px}
+    .suggestion-chip.doc-chip{border-color:#c4b5fd;color:#5b21b6;background:#f5f3ff}
+    .suggestion-chip.doc-chip:hover{background:#ede9fe;border-color:#8b5cf6;color:#4c1d95}
+    .suggestion-chip.doc-all-chip{border-color:#a78bfa;color:#5b21b6;background:#ede9fe;font-weight:700}
+    .suggestion-chip.doc-all-chip:hover{background:#ddd6fe;border-color:#7c3aed;color:#3b0764}
+    .chips-toggle{padding:4px 10px;border:1px dashed var(--line);border-radius:20px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;white-space:nowrap}
+    .chips-toggle:hover{border-color:var(--green);color:var(--green);background:var(--green-soft)}
+    .doc-chips-row{display:flex;flex-wrap:wrap;gap:8px;width:100%;padding-top:6px;border-top:1px solid var(--line);margin-top:2px;align-items:center}
+    .doc-chips-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+    .chat-input-area{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:8px}
+    .chat-input-area textarea{flex:1;min-height:42px;max-height:120px;padding:10px 12px;border:1px solid #cbd6ce;border-radius:8px;font:13px ui-sans-serif,system-ui,sans-serif;outline:none;resize:vertical}
+    .chat-input-area textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #176a5115}
+    .chat-input-area button{height:42px;padding:0 18px;border:0;border-radius:8px;background:var(--green);color:#fff;font-size:12px;font-weight:700;cursor:pointer;align-self:flex-end}
+    .chat-input-area button:hover{background:var(--green-dark)}
+    .chat-input-area button:disabled{opacity:.6;cursor:wait}
+    .evidence-toggle{font-size:11px;color:var(--muted);cursor:pointer;margin-top:2px;display:inline-flex;align-items:center;gap:4px}
+    .evidence-toggle:hover{color:var(--green)}
+    .evidence-panel{margin-top:6px;padding:10px;background:#f4f7f3;border:1px solid var(--line);border-radius:6px;font:11px/1.4 ui-monospace,monospace;max-height:200px;overflow:auto}
+    .evidence-item{padding:6px 0;border-bottom:1px solid #e2e8e2}
+    .evidence-item:last-child{border-bottom:0}
+    .spinner{display:inline-block;width:14px;height:14px;border:2px solid #176a5170;border-top-color:#176a51;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:7px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:780px){.layout{grid-template-columns:1fr}.chat-panel{height:auto;min-height:420px}}
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/"><span class="glyph">KF</span><span>Code Knowledge Graph · Code Knowledge Agent</span></a>
+    <div class="nav-actions">
+      <!-- Live Coding Assistant — disabled
+      <a class="btn" href="/live-coding">Live Coding</a>
+      -->
+      <a class="btn" href="/">← Graph Builder</a>
+    </div>
+  </header>
+  <main>
+    <div class="layout">
+      <aside class="panel">
+        <div class="panel-head">
+          <h2>Sessions</h2>
+          <button class="btn btn-primary" id="new-session-btn" type="button">+ New Chat</button>
+        </div>
+        <ul class="session-list" id="session-list"></ul>
+        <details class="conn-body">
+          <summary>Neo4j Connection (optional if set in .env)</summary>
+          <div class="field"><label for="bolt">Bolt URI</label><input id="bolt" value="bolt://localhost:7687"></div>
+          <div class="field"><label for="database">Database</label><input id="database" placeholder="neo4j"></div>
+          <div class="field"><label for="username">Username</label><input id="username" value="neo4j"></div>
+          <div class="field"><label for="password">Password</label><input id="password" type="password" placeholder="Uses server .env if blank"></div>
+        </details>
+      </aside>
+
+      <section class="panel chat-panel">
+        <div class="panel-head">
+          <div>
+            <h2 id="active-session-title">Code Knowledge Agent</h2>
+            <small id="active-session-id"></small>
+          </div>
+          <button class="btn" id="clear-session-btn" type="button">Clear history</button>
+        </div>
+        <div id="chat-messages" class="chat-messages"></div>
+        <div class="chat-suggestions" id="chat-suggestions">
+          <button class="suggestion-chip" data-question="What are the entry points?">Entry points</button>
+          <button class="suggestion-chip" data-question="What is the overall scope and architecture of this project?">Project scope</button>
+          <button class="suggestion-chip" data-question="What are the main workflows in the repository?">Main workflows</button>
+          <span class="chip-divider" aria-hidden="true"></span>
+          <button class="chips-toggle" id="doc-chips-toggle" aria-expanded="false" aria-controls="doc-chips-row" title="Generate knowledge documents">📄 Generate docs ▾</button>
+          <div class="doc-chips-row" id="doc-chips-row" style="display:none" role="group" aria-label="Generate archetype documents">
+            <span class="doc-chips-label">Generate docs —</span>
+            <button class="suggestion-chip doc-chip" data-question="List all archetypes">List archetypes</button>
+            <button class="suggestion-chip doc-chip" data-question="Generate a BPMN process model for this repository">BPMN process</button>
+            <button class="suggestion-chip doc-chip" data-question="Generate a TOGAF architecture document for this repository">TOGAF arch</button>
+            <button class="suggestion-chip doc-chip" data-question="Generate an ADR architecture decision record for this repository">ADR</button>
+            <button class="suggestion-chip doc-chip" data-question="Generate an IEEE SRS software requirements specification for this repository">IEEE SRS</button>
+            <button class="suggestion-chip doc-chip" data-question="Generate a BFSI compliance security matrix for this repository">Compliance matrix</button>
+            <button class="suggestion-chip doc-chip" data-question="Generate a BCBS 239 data dictionary and lineage document for this repository">Data dictionary</button>
+            <button class="suggestion-chip doc-chip" data-question="Generate a financial API specification for this repository">API spec</button>
+            <button class="suggestion-chip doc-chip" data-question="Generate an operational runbook and disaster recovery document for this repository">Runbook &amp; DR</button>
+            <button class="suggestion-chip doc-all-chip" data-question="Generate all archetype documents for this repository">⚡ Generate all</button>
+          </div>
+        </div>
+        <div class="chat-input-area">
+          <textarea id="chat-input" placeholder="Ask a question about your repository..." rows="1"></textarea>
+          <button id="chat-send" type="button">Send</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const STORAGE_KEY = 'codefabric_ba_sessions_v1';
+    const ACTIVE_KEY = 'codefabric_ba_active_session_v1';
+    const GREETING = "Hello! I'm the Code Knowledge Agent. Ask me questions about your repository like \"What are the entry points?\", \"What is the project scope?\", or \"What are the main workflows?\".";
+
+    const sessionListEl = document.querySelector('#session-list');
+    const newSessionBtn = document.querySelector('#new-session-btn');
+    const clearSessionBtn = document.querySelector('#clear-session-btn');
+    const activeTitleEl = document.querySelector('#active-session-title');
+    const activeIdEl = document.querySelector('#active-session-id');
+    const chatMessages = document.querySelector('#chat-messages');
+    const chatInput = document.querySelector('#chat-input');
+    const chatSend = document.querySelector('#chat-send');
+    const chatSuggestions = document.querySelector('#chat-suggestions');
+
+    let sessions = loadSessions();
+    let activeSessionId = localStorage.getItem(ACTIVE_KEY) || (sessions[0] && sessions[0].id);
+    if (!sessions.length || !sessions.some(s => s.id === activeSessionId)) {
+      const created = createSessionObject();
+      sessions.unshift(created);
+      activeSessionId = created.id;
+      saveSessions();
+    }
+
+    // Track in-flight fetch requests keyed by session ID so we never show
+    // one session's response in another session's DOM.
+    const inFlight = new Map(); // sessionId → { typingDiv, controller }
+
+    function createSessionObject() {
+      const id = 'sess-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      return { id, title: 'New conversation', messages: [{ role: 'assistant', content: GREETING }] };
+    }
+
+    function loadSessions() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveSessions() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+      localStorage.setItem(ACTIVE_KEY, activeSessionId);
+    }
+
+    function getActiveSession() {
+      return sessions.find(s => s.id === activeSessionId);
+    }
+
+    function renderSessionList() {
+      sessionListEl.innerHTML = '';
+      for (const s of sessions) {
+        const li = document.createElement('li');
+        const isPending = inFlight.has(s.id);
+        li.className = 'session-item' + (s.id === activeSessionId ? ' active' : '') + (isPending ? ' pending' : '');
+        const title = document.createElement('span');
+        title.className = 'session-title';
+        title.textContent = s.title;
+        const del = document.createElement('button');
+        del.className = 'session-del';
+        del.title = 'Delete session';
+        del.textContent = '×';
+        del.addEventListener('click', async e => {
+          e.stopPropagation();
+          await deleteSession(s.id);
+        });
+        // Show a small spinner badge on sessions that are still waiting for a response
+        if (isPending) {
+          const badge = document.createElement('span');
+          badge.className = 'pending-badge';
+          badge.title = 'Waiting for response…';
+          li.append(title, badge, del);
+        } else {
+          li.append(title, del);
+        }
+        li.addEventListener('click', () => switchSession(s.id));
+        sessionListEl.append(li);
+      }
+    }
+
+    function renderActiveSession() {
+      const session = getActiveSession();
+      if (!session) return;
+      activeTitleEl.textContent = session.title;
+      activeIdEl.textContent = `Session: ${session.id}`;
+      chatMessages.innerHTML = '';
+      for (const msg of session.messages) {
+        appendMessageDOM(msg.role, msg.content, msg.evidence, msg.usage, msg.steps, msg.documents);
+      }
+      // If this session has a request in-flight, re-attach its typing indicator
+      // so the user can see the spinner after switching back to it.
+      if (inFlight.has(session.id)) {
+        chatMessages.append(inFlight.get(session.id).typingDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+      renderSessionList();
+    }
+
+    function appendMessageDOM(role, content, evidence = null, usage = null, steps = null, documents = null) {
+      const wrapper = document.createElement('div');
+      wrapper.className = `chat-message ${role}`;
+      const bubble = document.createElement('div');
+      bubble.className = 'chat-bubble';
+      if (role === 'assistant' && window.marked) {
+        const html = marked.parse(String(content || ''), { breaks: true });
+        bubble.innerHTML = window.DOMPurify ? DOMPurify.sanitize(html) : html;
+      } else {
+        bubble.textContent = content;
+      }
+      const meta = document.createElement('div');
+      meta.className = 'chat-meta';
+      meta.textContent = role === 'user' ? 'You' : 'Code Knowledge Agent';
+      wrapper.append(bubble, meta);
+
+      // Token usage badge
+      if (usage && usage.total_tokens > 0) {
+        const badge = document.createElement('div');
+        badge.className = 'usage-badge';
+        const modelSpan = document.createElement('span');
+        modelSpan.className = 'model-name';
+        modelSpan.textContent = usage.model || '';
+        const tokSpan = document.createElement('span');
+        tokSpan.className = 'token-count';
+        tokSpan.textContent = usage.total_tokens.toLocaleString() + ' tokens';
+        const partsSpan = document.createElement('span');
+        partsSpan.textContent = '(' + (usage.prompt_tokens || 0).toLocaleString() + ' in / ' + (usage.completion_tokens || 0).toLocaleString() + ' out)';
+        badge.append(modelSpan, ' · ', tokSpan, partsSpan);
+        wrapper.append(badge);
+      }
+
+      // Document download links
+      if (documents && documents.length > 0) {
+        const dlDiv = document.createElement('div');
+        dlDiv.className = 'doc-download';
+        for (const doc of documents) {
+          const a = document.createElement('a');
+          a.href = '/api/documents/' + encodeURIComponent(doc.filename);
+          a.download = doc.filename;
+          a.innerHTML = '📄 ' + doc.title;
+          a.title = 'Score: ' + doc.composite_score;
+          dlDiv.append(a);
+        }
+        wrapper.append(dlDiv);
+      }
+
+      if (evidence && evidence.length > 0) {
+        const toggle = document.createElement('div');
+        toggle.className = 'evidence-toggle';
+        toggle.innerHTML = `<span>▸</span> Show evidence (${evidence.length} items)`;
+        const panel = document.createElement('div');
+        panel.className = 'evidence-panel';
+        panel.style.display = 'none';
+        evidence.forEach(item => {
+          const itemDiv = document.createElement('div');
+          itemDiv.className = 'evidence-item';
+          itemDiv.textContent = `${item.symbol || item.name || item.file || 'Symbol'} (${item.file || ''}): ${item.symbol_summary || ''}`;
+          panel.append(itemDiv);
+        });
+        toggle.addEventListener('click', () => {
+          const isOpen = panel.style.display !== 'none';
+          panel.style.display = isOpen ? 'none' : 'block';
+          toggle.querySelector('span').textContent = isOpen ? '▸' : '▾';
+        });
+        wrapper.append(toggle, panel);
+      }
+      chatMessages.append(wrapper);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function switchSession(id) {
+      activeSessionId = id;
+      saveSessions();
+      renderActiveSession();
+    }
+
+    async function deleteSession(id) {
+      fetch(`/api/ba-chat/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+      sessions = sessions.filter(s => s.id !== id);
+      if (!sessions.length) {
+        sessions.push(createSessionObject());
+      }
+      if (activeSessionId === id) {
+        activeSessionId = sessions[0].id;
+      }
+      saveSessions();
+      renderActiveSession();
+    }
+
+    newSessionBtn.addEventListener('click', () => {
+      const created = createSessionObject();
+      sessions.unshift(created);
+      switchSession(created.id);
+    });
+
+    clearSessionBtn.addEventListener('click', async () => {
+      const session = getActiveSession();
+      if (!session) return;
+      await fetch(`/api/ba-chat/sessions/${encodeURIComponent(session.id)}`, { method: 'DELETE' }).catch(() => {});
+      session.messages = [{ role: 'assistant', content: GREETING }];
+      session.title = 'New conversation';
+      saveSessions();
+      renderActiveSession();
+    });
+
+    function getConnectionConfig() {
+      const cfg = {
+        neo4j_uri: document.querySelector('#bolt').value.trim() || 'bolt://localhost:7687',
+        neo4j_username: document.querySelector('#username').value.trim() || 'neo4j',
+      };
+      const db = document.querySelector('#database').value.trim();
+      if (db) cfg.neo4j_database = db;
+      const pw = document.querySelector('#password').value;
+      if (pw) cfg.neo4j_password = pw;
+      return cfg;
+    }
+
+    // ── WebSocket connection management ────────────────────────────────
+    let ws = null;
+    let wsReady = false;
+
+    function ensureWebSocket() {
+      if (ws && ws.readyState === WebSocket.OPEN) return;
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${proto}//${location.host}/ws/chat`;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch (e) {
+        console.warn('WebSocket creation failed, will use REST fallback', e);
+        ws = null;
+        return;
+      }
+      ws.onopen = () => { wsReady = true; };
+      ws.onclose = () => { wsReady = false; ws = null; };
+      ws.onerror = () => { wsReady = false; };
+    }
+
+    async function sendQuestion(question) {
+      // Snapshot session + ID before any await.
+      const session = getActiveSession();
+      const sentSessionId = session && session.id;
+      if (!session) return;
+
+      chatInput.value = '';
+      chatInput.style.height = 'auto';
+      chatSend.disabled = true;
+
+      if (session.title === 'New conversation') {
+        session.title = question.slice(0, 38) + (question.length > 38 ? '…' : '');
+      }
+      session.messages.push({ role: 'user', content: question });
+      saveSessions();
+      renderSessionList();
+      activeTitleEl.textContent = session.title;
+      appendMessageDOM('user', question);
+
+      // ── Build step-tracker widget ────────────────────────────────────
+      const typingDiv = document.createElement('div');
+      typingDiv.className = 'chat-message assistant';
+      const typingBubble = document.createElement('div');
+      typingBubble.className = 'chat-bubble';
+
+      const stepTracker = document.createElement('div');
+      stepTracker.className = 'step-tracker';
+
+      function addStep(label) {
+        const item = document.createElement('div');
+        item.className = 'step-item';
+        const icon = document.createElement('span');
+        icon.className = 'step-icon pending';
+        const text = document.createElement('span');
+        text.className = 'step-text';
+        text.textContent = label;
+        item.append(icon, text);
+        stepTracker.append(item);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return item;
+      }
+
+      function markStepDone(item, label) {
+        const icon = item.querySelector('.step-icon');
+        const text = item.querySelector('.step-text');
+        icon.className = 'step-icon done';
+        icon.textContent = '✓';
+        text.className = 'step-text done';
+        if (label) text.textContent = label;
+      }
+
+      function markStepActive(item) {
+        const icon = item.querySelector('.step-icon');
+        const text = item.querySelector('.step-text');
+        icon.className = 'step-icon active';
+        text.className = 'step-text active';
+      }
+
+      // Show initial spinner with empty tracker
+      const spinnerSpan = document.createElement('span');
+      spinnerSpan.className = 'spinner';
+      spinnerSpan.setAttribute('aria-hidden', 'true');
+      typingBubble.append(spinnerSpan, stepTracker);
+      const typingMeta = document.createElement('div');
+      typingMeta.className = 'chat-meta';
+      typingMeta.textContent = 'Code Knowledge Agent';
+      typingDiv.append(typingBubble, typingMeta);
+      chatMessages.append(typingDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      inFlight.set(sentSessionId, { typingDiv });
+
+      // ── Try WebSocket, fall back to REST ─────────────────────────────
+      const useWS = wsReady && ws && ws.readyState === WebSocket.OPEN;
+
+      if (useWS) {
+        await sendQuestionViaWS(question, sentSessionId, session, typingDiv, stepTracker, addStep, markStepDone, markStepActive);
+      } else {
+        // Ensure WS is open for next time
+        ensureWebSocket();
+        // REST fallback
+        await sendQuestionViaREST(question, sentSessionId, session, typingDiv, stepTracker, addStep, markStepDone, markStepActive);
+      }
+    }
+
+    // ── WebSocket path: real-time streaming events ──────────────────────
+    function sendQuestionViaWS(question, sentSessionId, session, typingDiv, stepTracker, addStep, markStepDone, markStepActive) {
+      return new Promise((resolve) => {
+        let currentStepItem = null;
+
+        // Build the outgoing message
+        const msg = JSON.stringify({
+          question,
+          session_id: sentSessionId,
+          ...getConnectionConfig(),
+        });
+
+        // Collect the final answer data
+        let finalAnswer = '';
+        let finalEvidence = [];
+        let finalUsage = null;
+        let finalDocuments = [];
+        let finalSteps = [];
+
+        const onMessage = (event) => {
+          let data;
+          try { data = JSON.parse(event.data); } catch { return; }
+
+          switch (data.type) {
+            case 'step': {
+              if (currentStepItem) markStepDone(currentStepItem);
+              currentStepItem = addStep(data.step);
+              markStepActive(currentStepItem);
+              break;
+            }
+            case 'usage': {
+              finalUsage = data.usage;
+              break;
+            }
+            case 'answer': {
+              if (currentStepItem) markStepDone(currentStepItem);
+              finalAnswer = data.answer;
+              finalEvidence = data.evidence || [];
+              finalDocuments = data.documents || [];
+              finalSteps = data.steps || [];
+              finalUsage = data.usage || finalUsage;
+              break;
+            }
+            case 'documents': {
+              finalDocuments = data.documents || [];
+              break;
+            }
+            case 'error': {
+              if (currentStepItem) markStepDone(currentStepItem);
+              finalAnswer = 'Error: ' + data.message;
+              break;
+            }
+            case 'done': {
+              // Cleanup listener
+              ws.removeEventListener('message', onMessage);
+
+              // Remove typing indicator
+              if (typingDiv.parentNode) typingDiv.remove();
+              inFlight.delete(sentSessionId);
+              chatSend.disabled = false;
+              renderSessionList();
+
+              // Save and render
+              if (finalAnswer) {
+                session.messages.push({
+                  role: 'assistant',
+                  content: finalAnswer,
+                  evidence: finalEvidence,
+                  usage: finalUsage,
+                  steps: finalSteps,
+                  documents: finalDocuments,
+                });
+                saveSessions();
+                if (activeSessionId === sentSessionId) {
+                  appendMessageDOM('assistant', finalAnswer, finalEvidence, finalUsage, finalSteps, finalDocuments);
+                }
+              }
+              resolve();
+              break;
+            }
+          }
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+        };
+
+        ws.addEventListener('message', onMessage);
+        ws.send(msg);
+      });
+    }
+
+    // ── REST fallback: POST and animate steps manually ──────────────────
+    async function sendQuestionViaREST(question, sentSessionId, session, typingDiv, stepTracker, addStep, markStepDone, markStepActive) {
+      const s1 = addStep('Resolving question context');
+      markStepActive(s1);
+      let currentStepItem = s1;
+
+      // Animate steps as a fallback since we don't have real events
+      let stepIndex = 0;
+      const fallbackSteps = ['Retrieving evidence', 'Generating answer', 'Saving to conversation history'];
+      const stepTimer = setInterval(() => {
+        if (stepIndex < fallbackSteps.length) {
+          markStepDone(currentStepItem);
+          currentStepItem = addStep(fallbackSteps[stepIndex]);
+          markStepActive(currentStepItem);
+          stepIndex++;
+        }
+      }, 3500);
+
+      try {
+        const response = await fetch('/api/ba-chat', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            question,
+            session_id: sentSessionId,
+            ...getConnectionConfig(),
+          }),
+        });
+        const payload = await response.json();
+        clearInterval(stepTimer);
+
+        if (typingDiv.parentNode) typingDiv.remove();
+        if (!response.ok) throw new Error(payload.detail || 'Chat request failed');
+
+        session.messages.push({
+          role: 'assistant',
+          content: payload.answer,
+          evidence: payload.evidence,
+          usage: payload.usage || null,
+          steps: payload.steps || null,
+          documents: payload.documents || null,
+        });
+        saveSessions();
+
+        if (activeSessionId === sentSessionId) {
+          appendMessageDOM('assistant', payload.answer, payload.evidence, payload.usage, payload.steps, payload.documents);
+        }
+      } catch (error) {
+        clearInterval(stepTimer);
+        if (typingDiv.parentNode) typingDiv.remove();
+        const errMsg = 'Error: ' + error.message;
+        session.messages.push({ role: 'assistant', content: errMsg });
+        saveSessions();
+        if (activeSessionId === sentSessionId) {
+          appendMessageDOM('assistant', errMsg);
+        }
+      } finally {
+        inFlight.delete(sentSessionId);
+        chatSend.disabled = false;
+        renderSessionList();
+      }
+    }
+
+    chatSend.addEventListener('click', () => {
+      const q = chatInput.value.trim();
+      if (q) sendQuestion(q);
+    });
+
+    chatInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        const q = chatInput.value.trim();
+        if (q) sendQuestion(q);
+      }
+    });
+
+    chatInput.addEventListener('input', () => {
+      chatInput.style.height = 'auto';
+      chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + 'px';
+    });
+
+    chatSuggestions.addEventListener('click', e => {
+      const chip = e.target.closest('.suggestion-chip');
+      if (chip) sendQuestion(chip.dataset.question);
+    });
+
+    // Doc-chips expand/collapse toggle
+    const docChipsToggle = document.querySelector('#doc-chips-toggle');
+    const docChipsRow = document.querySelector('#doc-chips-row');
+    docChipsToggle.addEventListener('click', () => {
+      const isOpen = docChipsRow.style.display !== 'none';
+      docChipsRow.style.display = isOpen ? 'none' : 'flex';
+      docChipsToggle.setAttribute('aria-expanded', String(!isOpen));
+      docChipsToggle.textContent = isOpen ? '📄 Generate docs ▾' : '📄 Generate docs ▴';
+    });
+
+    // Open WebSocket connection on page load
+    ensureWebSocket();
+
+    renderActiveSession();
+  </script>
+</body>
+</html>

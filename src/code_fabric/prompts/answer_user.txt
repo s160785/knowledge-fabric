@@ -1,0 +1,7 @@
+User question: {original_question}
+Underlying context/question: {resolved_question}
+
+Knowledge base evidence from repository:
+{context}
+
+Respond to the user in a friendly, conversational manner suitable for a non-technical person.
